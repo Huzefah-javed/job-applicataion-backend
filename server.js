@@ -5,6 +5,8 @@ import { dbConnect } from "./config/db.connect.config.js";
 import ChatRoom from "./schemas/chatRoom.schema.js";
 import { configDotenv } from "dotenv";
 import { MessageAction } from "./db/message.action.js";
+import jwt from "jsonwebtoken";
+import cookieParser from "cookie-parser";
 
 const app = express();
 
@@ -19,6 +21,29 @@ const io = new Server(server, {
 
 configDotenv();
 
+const parseCookies = cookieParser();
+
+io.use((socket, next) => {
+  parseCookies(socket.request, {}, (err) => {
+    if (err) return next(new Error("Cookie parse error"));
+    console.log(socket.request);
+    const authCookie =
+      socket.request.cookies?.authCookie || socket.handshake.auth?.authCookie;
+
+    if (!authCookie) {
+      return next(new Error("Authentication required"));
+    }
+
+    try {
+      const decoded = jwt.verify(authCookie, process.env.JWT_SECRET);
+      socket.data.userId = String(decoded.id);
+      next();
+    } catch {
+      next(new Error("Invalid or expired authCookie"));
+    }
+  });
+});
+
 io.on("connect", (socket) => {
   console.log("connected successfully");
 
@@ -27,12 +52,17 @@ io.on("connect", (socket) => {
       $or: [{ clientId: userId }, { contractorId: userId }],
     });
 
-    chats.forEach((chat) => socket.join(chat.roomId.toString()));
+    chats.forEach((chat) => {
+      socket.join(chat.roomId.toString());
+      socket
+        .to(chat.roomId.toString())
+        .emit("onlineUserDetected", chat.roomId.toString());
+    });
   });
 
   socket.on("OnlineNotifyToAll", (roomIds) => {
     roomIds.forEach((roomId) => {
-      socket.to(roomId).emit("onlineUserDetected", roomId);
+      socket.emit("onlineUserDetected", roomId);
     });
   });
 
@@ -62,7 +92,7 @@ io.on("connect", (socket) => {
     }) => {
       let msg = messageType === "offer" ? offerMessage : message;
       const res = await MessageAction(chatId, msg, messageType, senderId);
-
+      console.log(res);
       io.to(roomId).emit("receiveMsg", {
         message,
         roomId,
