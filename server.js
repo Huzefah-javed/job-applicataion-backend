@@ -15,7 +15,8 @@ const server = createServer(app);
 const io = new Server(server, {
   cors: {
     origin: "http://localhost:3000",
-    methods: ["GET", "POST"],
+    methods: ["*"],
+    credentials: true,
   },
 });
 
@@ -26,10 +27,7 @@ const parseCookies = cookieParser();
 io.use((socket, next) => {
   parseCookies(socket.request, {}, (err) => {
     if (err) return next(new Error("Cookie parse error"));
-    console.log(socket.request);
-    const authCookie =
-      socket.request.cookies?.authCookie || socket.handshake.auth?.authCookie;
-
+    const authCookie = socket.request.cookies?.authCookie;
     if (!authCookie) {
       return next(new Error("Authentication required"));
     }
@@ -45,8 +43,6 @@ io.use((socket, next) => {
 });
 
 io.on("connect", (socket) => {
-  console.log("connected successfully");
-
   socket.on("joinAllRooms", async ({ userId }) => {
     const chats = await ChatRoom.find({
       $or: [{ clientId: userId }, { contractorId: userId }],
@@ -70,8 +66,10 @@ io.on("connect", (socket) => {
     socket.to(roomId).emit("onlineStatusReceive", roomId),
   );
 
-  socket.on("OfflineNotifyToAll", (roomIds) => {
-    roomIds.forEach((roomId) => {
+  socket.on("OfflineNotifyToAll", () => {
+    console.log("yesssssss!!!!!!!!!!!!!!!!!!");
+    socket.rooms.forEach((roomId) => {
+      console.log("yesssssss!!!!!!!!!!!!!!!!!!", roomId);
       socket.to(roomId).emit("offlineUserDetected", roomId);
     });
   });
@@ -103,6 +101,20 @@ io.on("connect", (socket) => {
       });
     },
   );
+
+  socket.on("disconnect", async () => {
+    const chats = await ChatRoom.find({
+      $or: [
+        { clientId: socket.data.userId },
+        { contractorId: socket.data.userId },
+      ],
+    });
+    chats.forEach((chat) => {
+      socket
+        .to(chat.roomId.toString())
+        .emit("offlineUserDetected", chat.roomId.toString());
+    });
+  });
 });
 
 app.get("/", (req, res) => {
