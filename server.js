@@ -56,9 +56,9 @@ io.on("connect", (socket) => {
     });
   });
 
-  socket.on("OnlineNotifyToAll", (roomIds) => {
-    roomIds.forEach((roomId) => {
-      socket.emit("onlineUserDetected", roomId);
+  socket.on("OnlineNotifyToAll", () => {
+    socket.rooms.forEach((roomId) => {
+      socket.to(roomId).emit("onlineUserDetected", roomId);
     });
   });
 
@@ -67,9 +67,7 @@ io.on("connect", (socket) => {
   );
 
   socket.on("OfflineNotifyToAll", () => {
-    console.log("yesssssss!!!!!!!!!!!!!!!!!!");
     socket.rooms.forEach((roomId) => {
-      console.log("yesssssss!!!!!!!!!!!!!!!!!!", roomId);
       socket.to(roomId).emit("offlineUserDetected", roomId);
     });
   });
