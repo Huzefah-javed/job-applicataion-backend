@@ -7,6 +7,7 @@ import { configDotenv } from "dotenv";
 import { MessageAction } from "./db/message.action.js";
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
+import { createNotification } from "./db/notification.action.js";
 
 const app = express();
 
@@ -42,11 +43,15 @@ io.use((socket, next) => {
   });
 });
 
+const ADMIN_ROOM_ID = "admin-room-123";
+
 io.on("connect", (socket) => {
   socket.on("joinAllRooms", async ({ userId }) => {
     const chats = await ChatRoom.find({
       $or: [{ clientId: userId }, { contractorId: userId }],
     });
+
+    socket.join(ADMIN_ROOM_ID);
 
     chats.forEach((chat) => {
       socket.join(chat.roomId.toString());
@@ -54,6 +59,19 @@ io.on("connect", (socket) => {
         .to(chat.roomId.toString())
         .emit("onlineUserDetected", chat.roomId.toString());
     });
+  });
+
+  socket.on("joinAdminRoom", () => {
+    socket.join(ADMIN_ROOM_ID);
+  });
+
+  socket.on("notification", async (data) => {
+    await createNotification(data);
+    if (data.forAdmin || data.byAdmin) {
+      socket.to(ADMIN_ROOM_ID).emit("notification");
+    } else {
+      socket.to(data.roomId).emit("notification");
+    }
   });
 
   socket.on("OnlineNotifyToAll", () => {
