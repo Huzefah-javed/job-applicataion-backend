@@ -66,10 +66,10 @@ io.on("connect", (socket) => {
   });
 
   socket.on("notification", async (data) => {
-    await createNotification(data);
+    const response = await createNotification(data);
     if (data.forAdmin || data.byAdmin) {
       socket.to(ADMIN_ROOM_ID).emit("notification");
-    } else {
+    } else if (data.roomId) {
       socket.to(data.roomId).emit("notification");
     }
   });
