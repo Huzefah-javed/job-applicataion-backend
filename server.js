@@ -37,8 +37,8 @@ io.use((socket, next) => {
       const decoded = jwt.verify(authCookie, process.env.JWT_SECRET);
       socket.data.userId = String(decoded.id);
       next();
-    } catch {
-      next(new Error("Invalid or expired authCookie"));
+    } catch (err) {
+      console.log("Cookie middleware error : ", err);
     }
   });
 });
