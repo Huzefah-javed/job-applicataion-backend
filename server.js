@@ -43,6 +43,10 @@ io.use((socket, next) => {
   });
 });
 
+io.engine.on("connection_error", (err) => {
+  console.log("Engine connection_error:", err.code, err.message);
+});
+
 const ADMIN_ROOM_ID = "admin-room-123";
 
 io.on("connect", (socket) => {
