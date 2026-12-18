@@ -23,26 +23,16 @@ const io = new Server(server, {
 
 configDotenv();
 
-const parseCookies = cookieParser();
-
 io.use((socket, next) => {
-  parseCookies(socket.request, {}, (err) => {
-    if (err) return next(new Error("Cookie parse error"));
-    console.log("cookie: ", socket?.request?.cookies);
-    console.log("cookie req: ", socket?.request);
-    const authCookie = socket.request.cookies?.authCookie;
-    if (!authCookie) {
-      return next(new Error("Authentication required"));
-    }
-
-    try {
-      const decoded = jwt.verify(authCookie, process.env.JWT_SECRET);
-      socket.data.userId = String(decoded.id);
-      next();
-    } catch (err) {
-      console.log("Cookie middleware error : ", err);
-    }
-  });
+  const token = socket.handshake.auth?.token;
+  if (!token) return next(new Error("no token"));
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    socket.data.userId = String(decoded.id);
+    next();
+  } catch (e) {
+    next(new Error("invalid token"));
+  }
 });
 
 io.engine.on("connection_error", (err) => {
