@@ -143,6 +143,8 @@ app.get("/", (req, res) => {
 
 await dbConnect();
 
-server.listen(8000, () => {
-  console.log("server running at http://localhost:8000");
+const PORT = process.env.PORT || 8000;
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`server running on port ${PORT}`);
 });
