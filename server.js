@@ -25,6 +25,7 @@ configDotenv();
 
 io.use((socket, next) => {
   const token = socket.handshake.auth?.token;
+  console.log(socket?.handshake.auth)
   if (!token) return next(new Error("no token"));
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
