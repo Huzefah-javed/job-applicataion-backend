@@ -50,7 +50,9 @@ io.engine.on("connection_error", (err) => {
 const ADMIN_ROOM_ID = "admin-room-123";
 
 io.on("connect", (socket) => {
+  console.log("CONNECTED:", socket.id);
   socket.on("joinAllRooms", async ({ userId }) => {
+    console.log("all room joins ......");
     const chats = await ChatRoom.find({
       $or: [{ clientId: userId }, { contractorId: userId }],
     });
