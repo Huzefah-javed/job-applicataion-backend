@@ -28,6 +28,8 @@ const parseCookies = cookieParser();
 io.use((socket, next) => {
   parseCookies(socket.request, {}, (err) => {
     if (err) return next(new Error("Cookie parse error"));
+    console.log("cookie: ", socket?.request?.cookies);
+    console.log("cookie req: ", socket?.request);
     const authCookie = socket.request.cookies?.authCookie;
     if (!authCookie) {
       return next(new Error("Authentication required"));
